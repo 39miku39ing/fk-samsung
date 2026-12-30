@@ -1,0 +1,7 @@
+id=fk-samsung
+name=fk-samsung · 三星通用温控解除 & 满血快充 (WebUI)
+version=v1.2.4
+versionCode=124
+author=@爱丽数码
+description=兼容三星 One UI 全系（骁龙/猎户座 · NoMount/Magisk/KernelSU通用）：安装时自动备份并动态生成本机专属 Mercury 温度偏移，自动解析设备树 ADC 热敏曲线实现安全硬红线快充解锁，集成 SDHMS/GOS/SIOP/轻度模式/触控高采样率一键热切换，并内置跨内核 LKM 自动适配引擎（无需逐一适配内核即可自动生成 DC 阶梯与 Qi2 MPP 解锁模块）。 作者：@爱丽数码
+updateJson=https://raw.githubusercontent.com/39miku39ing/fk-samsung/main/update.json

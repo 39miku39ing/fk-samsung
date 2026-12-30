@@ -1,0 +1,15 @@
+# Build outputs
+dist/
+*.zip
+*.sha256
+
+# Compiled ARM64 binary (reproducibly built from lkm_autopatch/ by scripts/build.sh)
+module/tools/lkm_autopatch
+
+# OS / editor artifacts
+.DS_Store
+._*
+*.tmp
+*.bak
+.idea/
+.vscode/

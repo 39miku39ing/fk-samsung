@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>fk-samsung · 三星通用温控 &amp; 满血快充</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-info">
+        <h1>fk-samsung <span class="author-tag">@爱丽数码</span></h1>
+        <p class="subtitle" id="deviceSubtitle">正在识别机型与内核...</p>
+      </div>
+      <div class="topbar-actions">
+        <span id="modeBadge" class="badge badge-c">Plan C</span>
+        <button id="btnRefresh" class="icon-btn" type="button" title="刷新状态" aria-label="刷新状态">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section id="recoveryWarning" class="banner hidden" role="alert"></section>
+    <section id="nomountBanner" class="banner hidden">
+      <div class="banner-text">
+        <strong>待激活 Mercury 温度偏移挂载</strong>
+        <p>检测到 <code>/vendor/etc/mercury.json</code> 尚未切换为本机偏移表（SDHMS / GOS / 快充守护已生效）。可点击右侧尝试免重启热挂载。</p>
+      </div>
+      <button id="btnBannerReboot" class="btn btn-warn btn-sm" type="button">立即热挂载</button>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>本机自动适配能力</h2>
+        <span class="hint" id="lastUpdateText">正在读取...</span>
+      </div>
+      <div class="cap-strip">
+        <span class="badge-mini" id="capMercury">Mercury: --</span>
+        <span class="badge-mini" id="capSensor">温度探测: --</span>
+        <span class="badge-mini" id="capDcStep">DC阶梯插件: --</span>
+        <span class="badge-mini" id="capQi2">Qi2扩展: --</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>温控策略切换 (热切换)</h2>
+      </div>
+      <div class="mode-grid">
+        <button class="mode-card" data-mode="C" type="button">
+          <div class="mode-head">
+            <span class="mode-title">Plan C · 极限满血</span>
+            <span class="tag tag-hot">推荐 / 游戏+快充</span>
+          </div>
+          <p class="mode-desc" id="descModeC">启用 <code>ssrm.disable</code> 绕过 SDHMS 温控，动态生成的本机 Mercury 预测温度 <strong>-14°C</strong>，禁用 GOS，开启满血快充守护 (红线 46.0°C)。</p>
+        </button>
+
+        <button class="mode-card" data-mode="B" type="button">
+          <div class="mode-head">
+            <span class="mode-title">Plan B · 温和放宽</span>
+            <span class="tag tag-safe">保留安全底线</span>
+          </div>
+          <p class="mode-desc" id="descModeB">关闭 <code>ssrm.disable</code> 保留 SDHMS 与系统过热关机保护，本机 Mercury 预测温度 <strong>-8°C</strong>，快充红线 44.0°C。</p>
+        </button>
+
+        <button class="mode-card" data-mode="STOCK" type="button">
+          <div class="mode-head">
+            <span class="mode-title">原厂模式 (Stock)</span>
+            <span class="tag tag-stock">停止并恢复</span>
+          </div>
+          <p class="mode-desc">停止守护，按备份恢复性能和充电偏好。恢复未确认时，可再次选择此项重试。</p>
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>实时硬件遥测</h2>
+        <span class="badge-mini" id="guardPill">守护: --</span>
+      </div>
+      <div class="telemetry-grid">
+        <div class="tele-item">
+          <span class="tele-label">真实电池温度</span>
+          <strong class="tele-val" id="valRealBatt">-- °C</strong>
+          <span class="tele-sub" id="subBattClamp">上报: -- °C</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">充电 IC / USB 温度</span>
+          <strong class="tele-val" id="valChgUsb">-- / -- °C</strong>
+          <span class="tele-sub">红线: IC 60°C · USB 47°C</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">LRP 皮肤预测 / SIOP</span>
+          <strong class="tele-val" id="valLrpSiop">-- °C / --%</strong>
+          <span class="tele-sub" id="subNomount">挂载: --</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">实时充电功率</span>
+          <strong class="tele-val" id="valPower">-- W</strong>
+          <span class="tele-sub" id="subChargeDetail">-- mA · --% · --</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">SDHMS / SSRM</span>
+          <strong class="tele-val" id="valSdhms">--</strong>
+          <span class="tele-sub" id="subSdhmsPid">PID: --</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">CPU 大核 / GPU 上限</span>
+          <strong class="tele-val" id="valClocks">-- / --</strong>
+          <span class="tele-sub" id="subLightMode">轻度模式: --</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>满血快充安全守护</h2>
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">启用快充温度墙解除守护</div>
+          <div class="switch-desc" id="descChargingGuard">充电时电池真实温度 ≥31.0°C（或充电 IC ≥38.0°C / 直充 IC ≥40.0°C / LRP ≥33.5°C）自动同步将 b/w/d/r/s 五通道解锁为 29.0°C，彻底绕过 45W/60W 亮屏与 LRP 限流，并按真实 IIO 热敏/IC/USB 温度守住安全硬红线。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swChargingGuard" data-key="CHARGING_GUARD">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="range-box" id="hardLimitBox">
+        <div class="range-head">
+          <span>电池硬件安全红线 (触发即停止伪装)</span>
+          <strong id="hardLimitVal">46.0 °C</strong>
+        </div>
+        <input type="range" id="rngHardLimit" min="420" max="480" step="5" value="460">
+        <div class="range-scale">
+          <span>42.0°C (保守)</span>
+          <span>45.0°C</span>
+          <span>48.0°C (激进)</span>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">锁定充电 siop_level = 100%</div>
+          <div class="switch-desc">防止亮屏或高负载充电时被系统强降为慢充档位。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swSiopLock" data-key="SIOP_LOCK">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="switch-row" id="rowDcStep">
+        <div class="switch-info">
+          <div class="switch-title">解除有线 PPS 阶梯降流 (内核扩展)</div>
+          <div class="switch-desc" id="descDcStep">需匹配 <code>ko/&lt;uname -r&gt;/dc_step_unlock.ko</code>。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swDcStepUnlock" data-key="DC_STEP_UNLOCK">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" id="cardQi2">
+      <div class="section-head">
+        <h2>无线快充 / Qi2 扩展</h2>
+        <span class="badge-mini" id="qi2Pill">--</span>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="tele-item">
+          <span class="tele-label">无线协议 / 工作频率</span>
+          <strong class="tele-val" id="valQi2Proto">-- · 0 kHz</strong>
+          <span class="tele-sub" id="subQi2Auth">Qi版本: -- · 认证: --</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label">无线电压 / 扩展状态</span>
+          <strong class="tele-val" id="valQi2Volt">-- / -- V</strong>
+          <span class="tele-sub" id="subQi2Lock">模块: -- · mag_cover: --</span>
+        </div>
+      </div>
+
+      <p id="qi2KverWarn" class="safety-note hidden">当前内核暂无对应的预编译 <code>.ko</code> 插件，已自动跳过内核补丁并保留通用的磁吸壳/温度墙能力。可点击下方导出诊断信息以便制作本机内核插件。</p>
+
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">解除 <code>battery,mpp_disable</code> 限制 (内核扩展)</div>
+          <div class="switch-desc">仅当存在匹配的 <code>qi2_mpp_unlock.ko</code> 时启用。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swQi2Unlock" data-key="QI2_MPP_UNLOCK">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">模拟 Qi2 磁吸壳霍尔状态 (<code>mag_cover=1</code>)</div>
+          <div class="switch-desc" id="descMagCover">让普通磁吸壳或裸机也可触发 Qi2 MPP 握手。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swQi2MagCover" data-key="QI2_MAG_COVER">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>One UI 通用开关</h2>
+      </div>
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">禁用三星 GOS (游戏优化服务)</div>
+          <div class="switch-desc">停用 GOS 对游戏分辨率与帧率温控限制。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swDisableGos" data-key="DISABLE_GOS">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">关闭轻度性能模式 (标准满血模式)</div>
+          <div class="switch-desc">清除 <code>restricted_device_performance</code>，恢复满血大核频率。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swDisableLight" data-key="DISABLE_LIGHT_MODE">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">启用系统超快速充电</div>
+          <div class="switch-desc">同步开启 <code>super_fast_charging=1</code> 与自适应快充。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swSuperFast" data-key="SUPER_FAST_CHG">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">禁用开机 90 秒 btcon 温控</div>
+          <div class="switch-desc">设置 <code>persist.vendor.btcon.disable=1</code>。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swDisableBtcon" data-key="DISABLE_BTCON">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="switch-row">
+        <div class="switch-info">
+          <div class="switch-title">强制开启触控高采样率 (TSP)</div>
+          <div class="switch-desc" id="descTouchSampling">通过三星原生 <code>gos.action.TSP</code> HAL 通道开启高触控响应，亮屏自动脉冲保活（脱离 SDHMS/LSPosed，无模块冲突）。</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="swTouchSampling" data-key="HIGH_TOUCH_SAMPLING">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <div class="footer-single">
+      <button id="btnExportDiag" class="btn btn-full" type="button">导出机型内核诊断信息 (Download)</button>
+    </div>
+
+    <footer class="footer-bar">
+      <button id="btnReapply" class="btn" type="button">重新应用策略</button>
+      <button id="btnReboot" class="btn btn-danger" type="button">重启设备</button>
+    </footer>
+    <p class="author-footer">fk-samsung · 作者 @爱丽数码</p>
+  </div>
+
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <h3 id="modalTitle">确认重启设备？</h3>
+      <p id="modalDesc">重启前将尝试停止守护并核验温度回读。</p>
+      <div class="modal-actions">
+        <button id="btnModalCancel" class="btn" type="button">取消</button>
+        <button id="btnModalConfirm" class="btn btn-danger" type="button">确定重启</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
