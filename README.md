@@ -1,9 +1,15 @@
+<div align="center">
+
 # fk-samsung · 三星 One UI 通用温控解除 & 满血快充 (WebUI)
+
+**简体中文** | [English](README_EN.md) | [日本語](README_JA.md) | [한국어](README_KO.md)
 
 [![Release](https://img.shields.io/github/v/release/39miku39ing/fk-samsung?style=flat-square)](https://github.com/39miku39ing/fk-samsung/releases)
 [![License: GPL-3.0](https://img.shields.io/github/license/39miku39ing/fk-samsung?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Samsung%20One%20UI%20(Root)-1428A0?style=flat-square)](#兼容性说明)
 [![CI](https://img.shields.io/github/actions/workflow/status/39miku39ing/fk-samsung/build.yml?style=flat-square&label=Build)](https://github.com/39miku39ing/fk-samsung/actions)
+
+</div>
 
 > **作者：@爱丽数码**  
 > A universal Magisk / KernelSU / APatch / NoMount module for Samsung Galaxy One UI devices (Snapdragon & Exynos), providing dynamic Mercury thermal offset, hardware-thermistor-guarded fast charging, cross-kernel LKM auto-adaptation (`lkm_autopatch`), high touch sampling rate (TSP), and a real-time WebUI.
